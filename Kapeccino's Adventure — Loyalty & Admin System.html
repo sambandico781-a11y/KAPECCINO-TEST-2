@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kapeccino's Adventure — Loyalty &amp; Admin System</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: {
+              bg: '#FAF6EE',
+              card: '#FFFDF9',
+              foam: '#F3ECE0',
+              latte: '#E5D3B8',
+            },
+            roast: {
+              dark: '#4B2E19',
+              ink: '#5A3820',
+              primary: '#6A4326',
+              caramel: '#9C6A3E',
+              soft: '#C8A98B',
+            },
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            accent: ['Fredoka', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            cafe: '4px 4px 0px #6A4326',
+            'cafe-sm': '2px 2px 0px #6A4326',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle café checkerboard trim inspired by the presentation deck */
+    .checker-trim {
+      height: 12px;
+      width: 100%;
+      background-image:
+        linear-gradient(45deg, #6A4326 25%, transparent 25%),
+        linear-gradient(-45deg, #6A4326 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #6A4326 75%),
+        linear-gradient(-45deg, transparent 75%, #6A4326 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    /* Scalloped stamp token styled in the warm espresso/cream palette */
+    .stamp-token {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      border: 2px dashed #6A4326;
+      background: #FFFDF9;
+      color: #4B2E19;
+      box-shadow: inset 0 0 0 2.5px #F3ECE0, 2px 2px 0px #6A4326;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .stamp-token:hover {
+      transform: translateY(-2px);
+    }
+
+    .stamp-token.stamped {
+      border-style: solid;
+      border-color: #4B2E19;
+      background: #6A4326;
+      color: #FFFDF9;
+      box-shadow: inset 0 0 0 2.5px #9C6A3E, 2px 2px 0px #4B2E19;
+    }
+
+    .stamp-token.slot-10:not(.stamped) {
+      border-style: solid;
+      background: #E5D3B8;
+      box-shadow: inset 0 0 0 2.5px #FFFDF9, 2px 2px 0px #6A4326;
+    }
+
+    .stamp-token.slot-20:not(.stamped) {
+      border-style: solid;
+      border-color: #4B2E19;
+      background: #F3ECE0;
+      box-shadow: inset 0 0 0 2.5px #E5D3B8, 2px 2px 0px #4B2E19;
+    }
+  </style>
+</head>
+<body class="bg-cream-bg text-roast-ink font-sans antialiased min-h-screen flex flex-col selection:bg-cream-latte selection:text-roast-dark">
+
+  <!-- Simple Top Header with Strictly 3 Tabs -->
+  <header class="sticky top-0 z-30 bg-cream-card/95 backdrop-blur-sm border-b-2 border-roast-primary">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-cream-foam border-2 border-roast-primary flex items-center justify-center shadow-cafe-sm">
+          <svg class="w-5 h-5 text-roast-primary" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 10h14v7a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-7z" />
+            <path d="M19 12h2.5a2.5 2.5 0 0 1 0 5H19" />
+            <path d="M10 5c0 1.5-1.5 2-1.5 3.5" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-accent font-bold text-base sm:text-lg text-roast-dark tracking-wide">
+            KAPECCINO'S ADVENTURE
+          </span>
+          <span id="activeUserPill" class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-accent font-semibold bg-cream-foam border border-roast-soft text-roast-ink">
+            Signed out
+          </span>
+        </div>
+      </div>
+
+      <!-- Strictly 3 Tabs -->
+      <nav aria-label="Main Tabs" class="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2">
+        <button
+          id="tabLogin"
+          type="button"
+          class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-accent font-semibold border-2 border-roast-primary bg-roast-primary text-cream-card shadow-cafe-sm transition-all"
+        >
+          1. Log In / Sign In
+        </button>
+        <button
+          id="tabMilestones"
+          type="button"
+          class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-accent font-semibold border-2 border-roast-primary bg-cream-foam text-roast-ink hover:bg-cream-latte transition-all"
+        >
+          2. Milestone &amp; Rewards
+        </button>
+        <button
+          id="tabAdmin"
+          type="button"
+          class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-accent font-semibold border-2 border-roast-primary bg-cream-foam text-roast-ink hover:bg-cream-latte transition-all"
+        >
+          3. Admin Control
+        </button>
+      </nav>
+    </div>
+    <div class="checker-trim" aria-hidden="true"></div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+
+    <!-- Clean Inline Status Notice -->
+    <div
+      id="statusBanner"
+      role="status"
+      aria-live="polite"
+      class="hidden rounded-2xl bg-cream-card border-2 border-roast-primary px-4 py-3 shadow-cafe-sm flex items-center justify-between gap-3 text-xs sm:text-sm font-medium text-roast-dark"
+    >
+      <span id="statusBannerText"></span>
+      <button id="closeBannerBtn" type="button" class="px-2 py-0.5 rounded-lg font-accent font-bold text-roast-primary hover:bg-cream-foam">
+        ✕
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: LOG IN / SIGN IN                                             -->
+    <!-- =================================================================== -->
+    <section id="viewLogin" aria-labelledby="loginHeading" class="max-w-lg mx-auto">
+      <div class="bg-cream-card rounded-3xl border-2 border-roast-primary p-6 sm:p-8 shadow-cafe space-y-6">
+        <div class="flex items-center justify-between gap-2 border-b border-dashed border-roast-soft pb-4">
+          <div>
+            <span class="text-xs font-accent font-bold uppercase tracking-wider text-roast-caramel">
+              Customer Account
+            </span>
+            <h1 id="loginHeading" class="font-display font-extrabold text-2xl sm:text-3xl text-roast-dark">
+              Log In / Sign In
+            </h1>
+          </div>
+
+          <div class="inline-flex rounded-2xl bg-cream-foam p-1 border border-roast-primary">
+            <button id="modeLoginBtn" type="button" class="px-3 py-1 rounded-xl text-xs font-accent font-bold bg-roast-primary text-cream-card">
+              Log In
+            </button>
+            <button id="modeSignupBtn" type="button" class="px-3 py-1 rounded-xl text-xs font-accent font-bold text-roast-ink hover:bg-cream-latte">
+              Sign In / Join
+            </button>
+          </div>
+        </div>
+
+        <form id="authForm" class="space-y-4">
+          <div id="nameFieldWrap" class="hidden">
+            <label for="accountName" class="block text-xs font-accent font-bold uppercase tracking-wider text-roast-primary mb-1">
+              Full Name
+            </label>
+            <input
+              id="accountName"
+              type="text"
+              placeholder="Enter your name"
+              class="w-full px-4 py-3 rounded-2xl bg-cream-bg border-2 border-roast-primary text-sm text-roast-dark focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="accountEmail" class="block text-xs font-accent font-bold uppercase tracking-wider text-roast-primary mb-1">
+              Email or Username
+            </label>
+            <input
+              id="accountEmail"
+              type="text"
+              required
+              value="maya@kapeccino.shop"
+              placeholder="you@example.com or @username"
+              class="w-full px-4 py-3 rounded-2xl bg-cream-bg border-2 border-roast-primary text-sm text-roast-dark focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="accountPassword" class="block text-xs font-accent font-bold uppercase tracking-wider text-roast-primary mb-1">
+              Password
+            </label>
+            <input
+              id="accountPassword"
+              type="password"
+              required
+              value="123456"
+              placeholder="Enter password"
+              class="w-full px-4 py-3 rounded-2xl bg-cream-bg border-2 border-roast-primary text-sm text-roast-dark focus:outline-none"
+            />
+          </div>
+
+          <button
+            id="authSubmitBtn"
+            type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-roast-primary text-cream-card font-accent font-bold text-sm sm:text-base border-2 border-roast-primary shadow-cafe hover:bg-roast-ink transition-all"
+          >
+            Continue to Milestone &amp; Rewards →
+          </button>
+        </form>
+
+        <div class="pt-2 border-t border-dashed border-roast-soft flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-roast-ink/75 font-medium">Quick demo account:</span>
+          <button
+            id="quickDemoLoginBtn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-xl bg-cream-foam border border-roast-primary font-accent font-bold text-roast-dark hover:bg-cream-latte transition-colors"
+          >
+            Log in as Maya Santos
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: MILESTONE & REWARDS (20-SLOT KOKO-STYLE CARD)                -->
+    <!-- =================================================================== -->
+    <section id="viewMilestones" aria-labelledby="milestonesHeading" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left 7 Cols: 20-Slot Loyalty Card & Advance Button -->
+        <div class="lg:col-span-7 bg-cream-card rounded-3xl border-2 border-roast-primary p-5 sm:p-7 shadow-cafe space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-accent font-bold uppercase tracking-wider text-roast-caramel">
+                Koko On-The-Go Raffle Inspired
+              </span>
+              <h1 id="milestonesHeading" class="font-display font-extrabold text-2xl text-roast-dark">
+                <span id="milestoneCustomerName">Maya Santos</span>'s Milestone Card
+              </h1>
+            </div>
+            <span id="stampCountBadge" class="px-3.5 py-1 rounded-full bg-cream-latte border-2 border-roast-primary font-accent font-bold text-xs sm:text-sm text-roast-dark">
+              8 / 20 Stamps
+            </span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-4 rounded-full bg-cream-foam border-2 border-roast-primary p-0.5 overflow-hidden">
+            <div id="stampProgressBar" class="h-full rounded-full bg-roast-primary transition-all duration-300" style="width: 40%;"></div>
+          </div>
+
+          <!-- Slots 1–10 -->
+          <div class="rounded-2xl bg-cream-foam border border-roast-soft p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] font-accent font-bold uppercase tracking-wider text-roast-primary">
+              <span>Slots 1 – 10</span>
+              <span>Slot 10: FREE DRINK!</span>
+            </div>
+            <div id="gridFirstTen" class="grid grid-cols-5 gap-2 sm:gap-2.5"></div>
+          </div>
+
+          <!-- Slots 11–20 -->
+          <div class="rounded-2xl bg-cream-latte/60 border border-roast-soft p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] font-accent font-bold uppercase tracking-wider text-roast-dark">
+              <span>Slots 11 – 20</span>
+              <span>Slot 20: Grand Reward</span>
+            </div>
+            <div id="gridSecondTen" class="grid grid-cols-5 gap-2 sm:gap-2.5"></div>
+          </div>
+
+          <!-- Advance Progress Button -->
+          <div class="flex flex-col sm:flex-row gap-3 pt-1">
+            <button
+              id="advanceStampBtn"
+              type="button"
+              class="flex-1 py-3.5 px-5 rounded-2xl bg-roast-primary text-cream-card font-accent font-bold text-sm sm:text-base border-2 border-roast-primary shadow-cafe hover:bg-roast-ink active:translate-y-0.5 transition-all"
+            >
+              + Advance Progress (Add Stamp)
+            </button>
+            <button
+              id="resetCustomerCardBtn"
+              type="button"
+              class="py-3.5 px-4 rounded-2xl bg-cream-foam text-roast-ink font-accent font-semibold text-sm border-2 border-roast-primary hover:bg-cream-latte transition-all"
+            >
+              Reset Card
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Milestone Rewards -->
+        <div class="lg:col-span-5 bg-cream-card rounded-3xl border-2 border-roast-primary p-5 sm:p-7 shadow-cafe space-y-4">
+          <div>
+            <span class="text-xs font-accent font-bold uppercase tracking-wider text-roast-caramel">
+              Level Rewards
+            </span>
+            <h2 class="font-display font-bold text-2xl text-roast-dark">
+              Milestone Rewards
+            </h2>
+          </div>
+
+          <div id="rewardsList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: ADMIN CONTROL PAGE                                           -->
+    <!-- =================================================================== -->
+    <section id="viewAdmin" aria-labelledby="adminHeading" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left 7 Cols: Customer Lookup & Stamp Adjustment + Reward Editor -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-cream-card rounded-3xl border-2 border-roast-primary p-5 sm:p-7 shadow-cafe space-y-5">
+            <div>
+              <span class="text-xs font-accent font-bold uppercase tracking-wider text-roast-caramel">
+                Vendor &amp; Staff Console
+              </span>
+              <h1 id="adminHeading" class="font-display font-extrabold text-2xl text-roast-dark">
+                Admin Control
+              </h1>
+            </div>
+
+            <!-- Customer Lookup & Stamp Controls -->
+            <div class="p-4 rounded-2xl bg-cream-foam border border-roast-primary space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label for="adminCustomerSelect" class="text-xs font-accent font-bold uppercase tracking-wider text-roast-primary">
+                  Customer Lookup
+                </label>
+                <span id="adminCustomerStampReadout" class="text-xs font-accent font-bold text-roast-dark"></span>
+              </div>
+
+              <select
+                id="adminCustomerSelect"
+                class="w-full px-4 py-2.5 rounded-2xl bg-cream-card border-2 border-roast-primary text-sm font-medium text-roast-dark focus:outline-none"
+              ></select>
+
+              <div class="flex flex-wrap gap-2.5">
+                <button id="adminAddStampBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-roast-primary text-cream-card font-accent font-bold text-xs sm:text-sm border-2 border-roast-primary shadow-cafe-sm hover:bg-roast-ink">
+                  +1 Stamp
+                </button>
+                <button id="adminRemoveStampBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-cream-card text-roast-ink font-accent font-bold text-xs sm:text-sm border-2 border-roast-primary hover:bg-cream-latte">
+                  -1 Stamp
+                </button>
+                <button id="adminClearCustomerBtn" type="button" class="px-4 py-2.5 rounded-2xl bg-cream-bg text-roast-caramel font-accent font-bold text-xs sm:text-sm border border-roast-soft hover:bg-cream-latte">
+                  Reset to 0
+                </button>
+              </div>
+            </div>
+
+            <!-- Customize Slot 10 & Slot 20 Milestone Rewards -->
+            <form id="rewardConfigForm" class="p-4 rounded-2xl bg-cream-foam border border-roast-primary space-y-3">
+              <p class="text-xs font-accent font-bold uppercase tracking-wider text-roast-primary">
+                Customize Key Milestone Rewards
+              </p>
+              <div>
+                <label for="editReward10" class="block text-xs font-semibold text-roast-dark mb-1">
+                  Slot 10 Reward
+                </label>
+                <input
+                  id="editReward10"
+                  type="text"
+                  class="w-full px-3.5 py-2 rounded-xl bg-cream-card border-2 border-roast-primary text-sm text-roast-dark focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="editReward20" class="block text-xs font-semibold text-roast-dark mb-1">
+                  Slot 20 Grand Reward
+                </label>
+                <input
+                  id="editReward20"
+                  type="text"
+                  class="w-full px-3.5 py-2 rounded-xl bg-cream-card border-2 border-roast-primary text-sm text-roast-dark focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                class="px-4 py-2.5 rounded-2xl bg-roast-primary text-cream-card font-accent font-bold text-xs sm:text-sm border-2 border-roast-primary shadow-cafe-sm hover:bg-roast-ink"
+              >
+                Save Milestone Rewards
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Staff Permission Controls & Activity Log -->
+        <div class="lg:col-span-5 bg-cream-card rounded-3xl border-2 border-roast-primary p-5 sm:p-7 shadow-cafe space-y-5">
+          <div class="space-y-3">
+            <h2 class="font-display font-bold text-xl text-roast-dark">
+              Staff Permissions &amp; Fraud Guard
+            </h2>
+            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-cream-foam border border-roast-soft cursor-pointer">
+              <span class="text-xs sm:text-sm font-medium text-roast-dark">Require lookup before stamping</span>
+              <input id="permRequireLookup" type="checkbox" checked class="w-4 h-4 accent-[#6A4326]" />
+            </label>
+            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-cream-foam border border-roast-soft cursor-pointer">
+              <span class="text-xs sm:text-sm font-medium text-roast-dark">Log all reward redemptions</span>
+              <input id="permLogRedemptions" type="checkbox" checked class="w-4 h-4 accent-[#6A4326]" />
+            </label>
+          </div>
+
+          <div class="space-y-2.5 pt-2 border-t border-dashed border-roast-soft">
+            <h3 class="font-accent font-bold text-sm uppercase tracking-wider text-roast-primary">
+              Activity Log
+            </h3>
+            <ul id="adminActivityLog" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-cream-card border-t-2 border-roast-primary py-4 text-center text-xs text-roast-ink/75">
+    Kapeccino's Adventure • Simple Loyalty &amp; Admin System
+  </footer>
+
+  <script>
+    (function () {
+      const TOTAL_SLOTS = 20;
+
+      const state = {
+        activeTab: 'login', // 'login' | 'milestones' | 'admin'
+        activeCustomerId: 'maya',
+        customers: {
+          maya: { id: 'maya', name: 'Maya Santos', email: 'maya@kapeccino.shop', stamps: 8, claimed: [] },
+          liam: { id: 'liam', name: 'Liam Reyes', email: 'liam@kapeccino.shop', stamps: 10, claimed: [] },
+          hana: { id: 'hana', name: 'Hana Tan', email: 'hana@kapeccino.shop', stamps: 15, claimed: [] },
+        },
+        milestones: [
+          { id: 'm5', slot: 5, title: 'Warm Cookie Treat', note: '5-stamp milestone reward' },
+          { id: 'm10', slot: 10, title: 'FREE DRINK!', note: '10-stamp halfway raffle reward' },
+          { id: 'm15', slot: 15, title: 'Pastry or Drink Upsize', note: '15-stamp adventure reward' },
+          { id: 'm20', slot: 20, title: 'Grand Coffee & Raffle Bundle', note: '20-stamp full card reward' },
+        ],
+        logs: [
+          'Maya Santos loaded loyalty card (8 / 20 stamps).',
+          'Liam Reyes unlocked Slot 10 FREE DRINK! milestone.',
+        ],
+      };
+
+      // DOM References
+      const tabLogin = document.getElementById('tabLogin');
+      const tabMilestones = document.getElementById('tabMilestones');
+      const tabAdmin = document.getElementById('tabAdmin');
+
+      const viewLogin = document.getElementById('viewLogin');
+      const viewMilestones = document.getElementById('viewMilestones');
+      const viewAdmin = document.getElementById('viewAdmin');
+
+      const activeUserPill = document.getElementById('activeUserPill');
+      const statusBanner = document.getElementById('statusBanner');
+      const statusBannerText = document.getElementById('statusBannerText');
+      const closeBannerBtn = document.getElementById('closeBannerBtn');
+
+      // Login elements
+      const modeLoginBtn = document.getElementById('modeLoginBtn');
+      const modeSignupBtn = document.getElementById('modeSignupBtn');
+      const nameFieldWrap = document.getElementById('nameFieldWrap');
+      const accountName = document.getElementById('accountName');
+      const accountEmail = document.getElementById('accountEmail');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+      const authForm = document.getElementById('authForm');
+      const quickDemoLoginBtn = document.getElementById('quickDemoLoginBtn');
+
+      // Milestone elements
+      const milestoneCustomerName = document.getElementById('milestoneCustomerName');
+      const stampCountBadge = document.getElementById('stampCountBadge');
+      const stampProgressBar = document.getElementById('stampProgressBar');
+      const gridFirstTen = document.getElementById('gridFirstTen');
+      const gridSecondTen = document.getElementById('gridSecondTen');
+      const advanceStampBtn = document.getElementById('advanceStampBtn');
+      const resetCustomerCardBtn = document.getElementById('resetCustomerCardBtn');
+      const rewardsList = document.getElementById('rewardsList');
+
+      // Admin elements
+      const adminCustomerSelect = document.getElementById('adminCustomerSelect');
+      const adminCustomerStampReadout = document.getElementById('adminCustomerStampReadout');
+      const adminAddStampBtn = document.getElementById('adminAddStampBtn');
+      const adminRemoveStampBtn = document.getElementById('adminRemoveStampBtn');
+      const adminClearCustomerBtn = document.getElementById('adminClearCustomerBtn');
+      const rewardConfigForm = document.getElementById('rewardConfigForm');
+      const editReward10 = document.getElementById('editReward10');
+      const editReward20 = document.getElementById('editReward20');
+      const permRequireLookup = document.getElementById('permRequireLookup');
+      const permLogRedemptions = document.getElementById('permLogRedemptions');
+      const adminActivityLog = document.getElementById('adminActivityLog');
+
+      let isSignup = false;
+
+      function notify(msg) {
+        statusBannerText.textContent = msg;
+        statusBanner.classList.remove('hidden');
+      }
+
+      function pushLog(msg) {
+        state.logs.unshift(msg);
+        if (state.logs.length > 15) state.logs.pop();
+      }
+
+      function currentCustomer() {
+        return state.customers[state.activeCustomerId] || state.customers.maya;
+      }
+
+      function setTab(tabName) {
+        state.activeTab = tabName;
+        viewLogin.classList.toggle('hidden', tabName !== 'login');
+        viewMilestones.classList.toggle('hidden', tabName !== 'milestones');
+        viewAdmin.classList.toggle('hidden', tabName !== 'admin');
+
+        const pairs = [
+          [tabLogin, tabName === 'login'],
+          [tabMilestones, tabName === 'milestones'],
+          [tabAdmin, tabName === 'admin'],
+        ];
+
+        pairs.forEach(function (pair) {
+          const btn = pair[0];
+          const active = pair[1];
+          if (active) {
+            btn.classList.remove('bg-cream-foam', 'text-roast-ink', 'hover:bg-cream-latte');
+            btn.classList.add('bg-roast-primary', 'text-cream-card', 'shadow-cafe-sm');
+          } else {
+            btn.classList.remove('bg-roast-primary', 'text-cream-card', 'shadow-cafe-sm');
+            btn.classList.add('bg-cream-foam', 'text-roast-ink', 'hover:bg-cream-latte');
+          }
+        });
+
+        render();
+      }
+
+      function makeSlotButton(num, cust) {
+        const isStamped = num <= cust.stamps;
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col items-center';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'stamp-token flex flex-col items-center justify-center font-accent ' +
+          (isStamped ? 'stamped ' : '') +
+          (num === 10 ? 'slot-10 ' : '') +
+          (num === 20 ? 'slot-20 ' : '');
+
+        btn.innerHTML = isStamped
+          ? '<span class="text-xs sm:text-sm font-bold leading-none">K!</span><span class="text-[9px] mt-0.5">#' + num + '</span>'
+          : '<span class="text-xs sm:text-sm font-bold leading-none">' + num + '</span>';
+
+        btn.addEventListener('click', function () {
+          if (num > cust.stamps) {
+            cust.stamps = num;
+            const msg = cust.name + ' advanced to Slot ' + num + ' / 20.';
+            pushLog(msg);
+            notify(msg);
+            render();
+          }
+        });
+
+        wrap.appendChild(btn);
+
+        if (num === 10) {
+          const tag = document.createElement('span');
+          tag.className = 'mt-1 px-1.5 py-0.5 rounded bg-roast-primary text-cream-card font-accent font-bold text-[8px] uppercase whitespace-nowrap';
+          tag.textContent = 'FREE DRINK!';
+          wrap.appendChild(tag);
+        } else if (num === 20) {
+          const tag = document.createElement('span');
+          tag.className = 'mt-1 px-1.5 py-0.5 rounded bg-cream-card border border-roast-primary text-roast-dark font-accent font-bold text-[8px] uppercase whitespace-nowrap';
+          tag.textContent = 'GRAND #20';
+          wrap.appendChild(tag);
+        }
+
+        return wrap;
+      }
+
+      function render() {
+        const cust = currentCustomer();
+        activeUserPill.textContent = cust.name + ' (' + cust.stamps + '/20)';
+
+        // Render Milestone & Rewards view
+        milestoneCustomerName.textContent = cust.name;
+        stampCountBadge.textContent = cust.stamps + ' / ' + TOTAL_SLOTS + ' Stamps';
+        stampProgressBar.style.width = Math.round((cust.stamps / TOTAL_SLOTS) * 100) + '%';
+
+        gridFirstTen.innerHTML = '';
+        for (let i = 1; i <= 10; i++) {
+          gridFirstTen.appendChild(makeSlotButton(i, cust));
+        }
+
+        gridSecondTen.innerHTML = '';
+        for (let j = 11; j <= 20; j++) {
+          gridSecondTen.appendChild(makeSlotButton(j, cust));
+        }
+
+        rewardsList.innerHTML = '';
+        state.milestones.forEach(function (ms) {
+          const unlocked = cust.stamps >= ms.slot;
+          const claimed = cust.claimed.indexOf(ms.id) !== -1;
+
+          const row = document.createElement('div');
+          row.className =
+            'p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 ' +
+            (unlocked ? 'bg-cream-foam border-roast-primary' : 'bg-cream-bg border-roast-soft opacity-75');
+
+          const left = document.createElement('div');
+          left.innerHTML =
+            '<p class="text-[11px] font-accent font-bold uppercase text-roast-primary">Slot ' + ms.slot + ' Milestone</p>' +
+            '<p class="font-accent font-bold text-sm text-roast-dark">' + ms.title + '</p>' +
+            '<p class="text-xs text-roast-ink/75">' + ms.note + '</p>';
+
+          const right = document.createElement('div');
+          if (!unlocked) {
+            right.innerHTML = '<span class="px-2.5 py-1 rounded-xl bg-cream-card border border-roast-soft text-xs font-accent font-semibold text-roast-caramel">Locked</span>';
+          } else if (claimed) {
+            right.innerHTML = '<span class="px-2.5 py-1 rounded-xl bg-cream-latte border border-roast-primary text-xs font-accent font-bold text-roast-dark">Claimed</span>';
+          } else {
+            const claimBtn = document.createElement('button');
+            claimBtn.type = 'button';
+            claimBtn.className = 'px-3 py-1.5 rounded-xl bg-roast-primary text-cream-card font-accent font-bold text-xs border border-roast-primary shadow-cafe-sm hover:bg-roast-ink';
+            claimBtn.textContent = 'Claim';
+            claimBtn.addEventListener('click', function () {
+              cust.claimed.push(ms.id);
+              const msg = cust.name + ' claimed "' + ms.title + '" (Slot ' + ms.slot + ').';
+              if (permLogRedemptions.checked) pushLog(msg);
+              notify(msg);
+              render();
+            });
+            right.appendChild(claimBtn);
+          }
+
+          row.appendChild(left);
+          row.appendChild(right);
+          rewardsList.appendChild(row);
+        });
+
+        // Render Admin Control view
+        adminCustomerSelect.innerHTML = '';
+        Object.keys(state.customers).forEach(function (id) {
+          const item = state.customers[id];
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = item.name + ' (' + item.email + ') — ' + item.stamps + '/20';
+          if (item.id === state.activeCustomerId) opt.selected = true;
+          adminCustomerSelect.appendChild(opt);
+        });
+
+        adminCustomerStampReadout.textContent = 'Current: ' + cust.stamps + ' / 20 stamps';
+
+        const m10 = state.milestones.find(function (m) { return m.slot === 10; });
+        const m20 = state.milestones.find(function (m) { return m.slot === 20; });
+        if (m10 && document.activeElement !== editReward10) editReward10.value = m10.title;
+        if (m20 && document.activeElement !== editReward20) editReward20.value = m20.title;
+
+        adminActivityLog.innerHTML = '';
+        state.logs.forEach(function (entry) {
+          const li = document.createElement('li');
+          li.className = 'p-2.5 rounded-xl bg-cream-foam border border-roast-soft text-roast-ink';
+          li.textContent = entry;
+          adminActivityLog.appendChild(li);
+        });
+      }
+
+      // Navigation events
+      tabLogin.addEventListener('click', function () { setTab('login'); });
+      tabMilestones.addEventListener('click', function () { setTab('milestones'); });
+      tabAdmin.addEventListener('click', function () { setTab('admin'); });
+      closeBannerBtn.addEventListener('click', function () { statusBanner.classList.add('hidden'); });
+
+      // Login / Sign In events
+      modeLoginBtn.addEventListener('click', function () {
+        isSignup = false;
+        nameFieldWrap.classList.add('hidden');
+        authSubmitBtn.textContent = 'Continue to Milestone & Rewards →';
+        modeLoginBtn.className = 'px-3 py-1 rounded-xl text-xs font-accent font-bold bg-roast-primary text-cream-card';
+        modeSignupBtn.className = 'px-3 py-1 rounded-xl text-xs font-accent font-bold text-roast-ink hover:bg-cream-latte';
+      });
+
+      modeSignupBtn.addEventListener('click', function () {
+        isSignup = true;
+        nameFieldWrap.classList.remove('hidden');
+        authSubmitBtn.textContent = 'Create Account & View Milestones →';
+        modeSignupBtn.className = 'px-3 py-1 rounded-xl text-xs font-accent font-bold bg-roast-primary text-cream-card';
+        modeLoginBtn.className = 'px-3 py-1 rounded-xl text-xs font-accent font-bold text-roast-ink hover:bg-cream-latte';
+      });
+
+      authForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const emailVal = (accountEmail.value || '').trim() || 'guest@kapeccino.shop';
+        if (isSignup) {
+          const nameVal = (accountName.value || '').trim() || 'New Regular';
+          const id = 'user_' + Date.now();
+          state.customers[id] = { id: id, name: nameVal, email: emailVal, stamps: 1, claimed: [] };
+          state.activeCustomerId = id;
+          pushLog('New account signed up: ' + nameVal + '.');
+          notify('Welcome, ' + nameVal + '! Starting at 1 / 20 stamps.');
+        } else {
+          const matchKey = Object.keys(state.customers).find(function (k) {
+            return state.customers[k].email.toLowerCase() === emailVal.toLowerCase();
+          });
+          if (matchKey) {
+            state.activeCustomerId = matchKey;
+          } else {
+            const derivedName = emailVal.split('@')[0] || 'Coffee Guest';
+            const id = 'user_' + Date.now();
+            state.customers[id] = { id: id, name: derivedName, email: emailVal, stamps: 4, claimed: [] };
+            state.activeCustomerId = id;
+          }
+          pushLog('Logged in as ' + currentCustomer().name + '.');
+          notify('Logged in as ' + currentCustomer().name + '.');
+        }
+        setTab('milestones');
+      });
+
+      quickDemoLoginBtn.addEventListener('click', function () {
+        state.activeCustomerId = 'maya';
+        pushLog('Quick demo login: Maya Santos.');
+        notify('Logged in as Maya Santos.');
+        setTab('milestones');
+      });
+
+      // Milestone page events
+      advanceStampBtn.addEventListener('click', function () {
+        const cust = currentCustomer();
+        if (cust.stamps < TOTAL_SLOTS) {
+          cust.stamps += 1;
+          const hit = state.milestones.find(function (m) { return m.slot === cust.stamps; });
+          const msg = cust.name + ' advanced to Slot ' + cust.stamps + ' / 20' + (hit ? ' — Unlocked ' + hit.title + '!' : '.');
+          pushLog(msg);
+          notify(msg);
+          render();
+        } else {
+          notify(cust.name + ' already has all 20 stamps on this card.');
+        }
+      });
+
+      resetCustomerCardBtn.addEventListener('click', function () {
+        const cust = currentCustomer();
+        cust.stamps = 0;
+        cust.claimed = [];
+        const msg = cust.name + "'s loyalty card was reset to 0 / 20.";
+        pushLog(msg);
+        notify(msg);
+        render();
+      });
+
+      // Admin control events
+      adminCustomerSelect.addEventListener('change', function () {
+        state.activeCustomerId = adminCustomerSelect.value;
+        if (permRequireLookup.checked) {
+          pushLog('Admin looked up customer: ' + currentCustomer().name + '.');
+        }
+        render();
+      });
+
+      adminAddStampBtn.addEventListener('click', function () {
+        const cust = currentCustomer();
+        if (cust.stamps < TOTAL_SLOTS) {
+          cust.stamps += 1;
+          const msg = 'Admin added 1 stamp to ' + cust.name + ' (' + cust.stamps + '/20).';
+          pushLog(msg);
+          notify(msg);
+          render();
+        }
+      });
+
+      adminRemoveStampBtn.addEventListener('click', function () {
+        const cust = currentCustomer();
+        if (cust.stamps > 0) {
+          cust.stamps -= 1;
+          const msg = 'Admin removed 1 stamp from ' + cust.name + ' (' + cust.stamps + '/20).';
+          pushLog(msg);
+          notify(msg);
+          render();
+        }
+      });
+
+      adminClearCustomerBtn.addEventListener('click', function () {
+        const cust = currentCustomer();
+        cust.stamps = 0;
+        cust.claimed = [];
+        const msg = 'Admin reset ' + cust.name + ' to 0/20 stamps.';
+        pushLog(msg);
+        notify(msg);
+        render();
+      });
+
+      rewardConfigForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const m10 = state.milestones.find(function (m) { return m.slot === 10; });
+        const m20 = state.milestones.find(function (m) { return m.slot === 20; });
+        if (m10 && editReward10.value.trim()) m10.title = editReward10.value.trim();
+        if (m20 && editReward20.value.trim()) m20.title = editReward20.value.trim();
+        const msg = 'Admin updated Slot 10 and Slot 20 milestone rewards.';
+        pushLog(msg);
+        notify(msg);
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
